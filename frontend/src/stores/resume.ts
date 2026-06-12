@@ -94,7 +94,25 @@ function buildResume(templateId = 'atelier', title = '我的智能简历'): Resu
 }
 
 const storedResumes = readStorage<Resume[]>(storageKeys.resumes, []);
-const initialResumes = storedResumes.length > 0 ? storedResumes : [buildResume('atelier', '产品经理求职简历')];
+
+function migrateResumes(resumes: Resume[]): Resume[] {
+  let changed = false;
+  const migrated = resumes.map((resume) => {
+    if (!resume.diagnosis) {
+      changed = true;
+      return withDiagnosis(resume);
+    }
+    return resume;
+  });
+  if (changed) {
+    writeStorage(storageKeys.resumes, migrated);
+  }
+  return migrated;
+}
+
+const initialResumes = storedResumes.length > 0
+  ? migrateResumes(storedResumes)
+  : [buildResume('atelier', '产品经理求职简历')];
 const initialActiveResumeId = readStorage<string | null>(storageKeys.activeResumeId, initialResumes[0]?.id ?? null);
 
 function persist(state: Pick<ResumeState, 'resumes' | 'activeResumeId'>): void {

@@ -1,5 +1,6 @@
 import { Profile } from '../types/profile';
 import { Resume } from '../types/resume';
+import { scoreResume } from '../utils/scoreDiagnosis';
 import { readStorage, storageKeys, writeStorage } from '../utils/storage';
 
 export interface WorkspaceSnapshot {
@@ -9,6 +10,10 @@ export interface WorkspaceSnapshot {
   profile: Profile;
   selectedTemplateId: string;
   theme: 'light' | 'dark';
+}
+
+function withDiagnosis(resume: Resume): Resume {
+  return resume.diagnosis ? resume : { ...resume, diagnosis: scoreResume(resume) };
 }
 
 export function readWorkspaceSnapshot(fallbackProfile: Profile): WorkspaceSnapshot {
@@ -23,7 +28,8 @@ export function readWorkspaceSnapshot(fallbackProfile: Profile): WorkspaceSnapsh
 }
 
 export function writeWorkspaceSnapshot(snapshot: WorkspaceSnapshot): void {
-  writeStorage(storageKeys.resumes, snapshot.resumes);
+  const migratedResumes = snapshot.resumes.map(withDiagnosis);
+  writeStorage(storageKeys.resumes, migratedResumes);
   writeStorage(storageKeys.activeResumeId, snapshot.activeResumeId);
   writeStorage(storageKeys.profile, snapshot.profile);
   writeStorage(storageKeys.template, snapshot.selectedTemplateId);
