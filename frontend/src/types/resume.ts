@@ -2,6 +2,7 @@ import { Education } from './education';
 import { Project } from './project';
 import { Skill } from './skill';
 import { WorkExperience } from './work-experience';
+import { ResumeDiagnosis } from '../utils/scoreDiagnosis';
 
 export type ResumeSectionType = 'summary' | 'work' | 'education' | 'skills' | 'projects';
 
@@ -34,6 +35,7 @@ export interface Resume {
   educations: Education[];
   skills: Skill[];
   projects: Project[];
+  diagnosis?: ResumeDiagnosis;
 }
 
 export type ResumeCollection = Resume[];

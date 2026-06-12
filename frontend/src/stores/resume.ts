@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { EducationLevel, SkillCategory, SkillLevel } from '../types/enums';
 import { Resume, ResumeBasicInfo, ResumeSection, ResumeSectionType } from '../types/resume';
 import { createId } from '../utils/format';
+import { scoreResume } from '../utils/scoreDiagnosis';
 import { readStorage, storageKeys, writeStorage } from '../utils/storage';
 import { useTemplateStore } from './template';
 
@@ -26,7 +27,7 @@ const defaultBasicInfo: ResumeBasicInfo = {
 function buildResume(templateId = 'atelier', title = '我的智能简历'): Resume {
   const now = new Date().toISOString();
 
-  return {
+  const resume: Resume = {
     id: createId('resume'),
     title,
     templateId,
@@ -87,6 +88,9 @@ function buildResume(templateId = 'atelier', title = '我的智能简历'): Resu
       },
     ],
   };
+
+  resume.diagnosis = scoreResume(resume);
+  return resume;
 }
 
 const storedResumes = readStorage<Resume[]>(storageKeys.resumes, []);
@@ -96,6 +100,10 @@ const initialActiveResumeId = readStorage<string | null>(storageKeys.activeResum
 function persist(state: Pick<ResumeState, 'resumes' | 'activeResumeId'>): void {
   writeStorage(storageKeys.resumes, state.resumes);
   writeStorage(storageKeys.activeResumeId, state.activeResumeId);
+}
+
+function withDiagnosis(resume: Resume): Resume {
+  return { ...resume, diagnosis: scoreResume(resume) };
 }
 
 interface ResumeState {
@@ -143,6 +151,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
       skills: source.skills.map((item) => ({ ...item, id: createId('skill') })),
       projects: source.projects.map((item) => ({ ...item, id: createId('project') })),
     };
+    clone.diagnosis = scoreResume(clone);
 
     set((state) => ({
       resumes: [clone, ...state.resumes],
@@ -168,11 +177,11 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     set((state) => ({
       resumes: state.resumes.map((resume) =>
         resume.id === resumeId
-          ? {
+          ? withDiagnosis({
               ...resume,
               ...patch,
               updatedAt: new Date().toISOString(),
-            }
+            })
           : resume,
       ),
     }));
@@ -182,11 +191,11 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     set((state) => ({
       resumes: state.resumes.map((resume) =>
         resume.id === resumeId
-          ? {
+          ? withDiagnosis({
               ...resume,
               basicInfo: { ...resume.basicInfo, ...patch },
               updatedAt: new Date().toISOString(),
-            }
+            })
           : resume,
       ),
     }));
@@ -201,7 +210,7 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
         const sortedSections = sectionIds
           .map((sectionId) => resume.sections.find((section) => section.id === sectionId))
           .filter((section): section is ResumeSection => Boolean(section));
-        return { ...resume, sections: sortedSections, updatedAt: new Date().toISOString() };
+        return withDiagnosis({ ...resume, sections: sortedSections, updatedAt: new Date().toISOString() });
       }),
     }));
     persist(get());
@@ -210,20 +219,20 @@ export const useResumeStore = create<ResumeState>((set, get) => ({
     set((state) => ({
       resumes: state.resumes.map((resume) =>
         resume.id === resumeId
-          ? {
+          ? withDiagnosis({
               ...resume,
               sections: resume.sections.map((section) =>
                 section.id === sectionId ? { ...section, enabled: !section.enabled } : section,
               ),
               updatedAt: new Date().toISOString(),
-            }
+            })
           : resume,
       ),
     }));
     persist(get());
   },
   replaceResumes: (resumes, activeResumeId) => {
-    set({ resumes, activeResumeId: activeResumeId ?? resumes[0]?.id ?? null });
+    set({ resumes: resumes.map(withDiagnosis), activeResumeId: activeResumeId ?? resumes[0]?.id ?? null });
     persist(get());
   },
 }));

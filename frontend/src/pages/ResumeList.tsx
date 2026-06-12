@@ -1,6 +1,6 @@
-import { ChangeEvent, useRef } from 'react';
+import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileJson, FilePlus2, Upload } from 'lucide-react';
+import { ArrowUpDown, FileJson, FilePlus2, Upload } from 'lucide-react';
 import { readWorkspaceSnapshot, writeWorkspaceSnapshot, WorkspaceSnapshot } from '../api/storage';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
@@ -8,6 +8,10 @@ import { ResumeCard } from '../components/common/ResumeCard';
 import { defaultProfile } from '../stores/profile';
 import { useResumeStore } from '../stores/resume';
 import { downloadJson, readJsonFile } from '../utils/storage';
+import { scoreResume } from '../utils/scoreDiagnosis';
+
+type SortKey = 'updatedAt' | 'score';
+type SortDir = 'asc' | 'desc';
 
 export function ResumeList() {
   const navigate = useNavigate();
@@ -16,6 +20,42 @@ export function ResumeList() {
   const createResume = useResumeStore((state) => state.createResume);
   const duplicateResume = useResumeStore((state) => state.duplicateResume);
   const deleteResume = useResumeStore((state) => state.deleteResume);
+  const [sortKey, setSortKey] = useState<SortKey>('updatedAt');
+  const [sortDir, setSortDir] = useState<SortDir>('desc');
+
+  const sortedResumes = useMemo(() => {
+    const list = [...resumes];
+    list.sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === 'score') {
+        const scoreA = a.diagnosis?.totalScore ?? scoreResume(a).totalScore;
+        const scoreB = b.diagnosis?.totalScore ?? scoreResume(b).totalScore;
+        cmp = scoreA - scoreB;
+      } else {
+        cmp = new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+      }
+      return sortDir === 'desc' ? -cmp : cmp;
+    });
+    return list;
+  }, [resumes, sortKey, sortDir]);
+
+  const cycleSort = () => {
+    if (sortKey === 'updatedAt' && sortDir === 'desc') {
+      setSortKey('updatedAt');
+      setSortDir('asc');
+    } else if (sortKey === 'updatedAt') {
+      setSortKey('score');
+      setSortDir('desc');
+    } else if (sortKey === 'score' && sortDir === 'desc') {
+      setSortKey('score');
+      setSortDir('asc');
+    } else {
+      setSortKey('updatedAt');
+      setSortDir('desc');
+    }
+  };
+
+  const sortLabel = sortKey === 'updatedAt' ? '更新时间' : '完整度';
 
   const handleCreate = () => {
     const id = createResume();
@@ -45,6 +85,15 @@ export function ResumeList() {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">管理多个岗位版本，复制后可保留结构并快速改写内容。</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            className="inline-flex min-h-10 items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold hover:bg-[var(--surface-alt)]"
+            onClick={cycleSort}
+            type="button"
+          >
+            <ArrowUpDown size={16} aria-hidden />
+            {sortLabel}
+            {sortDir === 'desc' ? ' ↓' : ' ↑'}
+          </button>
           <Button icon={<FileJson size={16} aria-hidden />} onClick={handleExportJson}>
             导出 JSON
           </Button>
@@ -70,7 +119,7 @@ export function ResumeList() {
         </div>
       ) : (
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {resumes.map((resume) => (
+          {sortedResumes.map((resume) => (
             <ResumeCard key={resume.id} resume={resume} onDelete={deleteResume} onDuplicate={duplicateResume} />
           ))}
         </div>

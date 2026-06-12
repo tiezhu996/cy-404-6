@@ -4,6 +4,7 @@ import { Download, LayoutTemplate, UserRound } from 'lucide-react';
 import { BasicInfoPanel } from '../components/editor/BasicInfoPanel';
 import { ModuleSidebar } from '../components/editor/ModuleSidebar';
 import { Button } from '../components/common/Button';
+import { DiagnosisPanel } from '../components/common/DiagnosisPanel';
 import { EmptyState } from '../components/common/EmptyState';
 import { SectionEditor } from '../components/common/SectionEditor';
 import { ResumePreview } from '../components/preview/ResumePreview';
@@ -117,8 +118,13 @@ export function ResumeEditor() {
           <BasicInfoPanel value={resume.basicInfo} onChange={(patch) => updateBasicInfo(resume.id, patch)} />
           <SectionEditor resume={resume} sectionId={activeSectionId} onChange={(patch) => updateResume(resume.id, patch)} />
         </div>
-        <aside className="max-h-[calc(100vh-140px)] overflow-auto border border-[var(--border)] bg-[var(--surface-alt)] p-4">
-          <ResumePreview resume={resume} fontSize={10} />
+        <aside className="max-h-[calc(100vh-140px)] space-y-4 overflow-auto">
+          <div className="border border-[var(--border)] bg-[var(--surface-alt)] p-4">
+            <ResumePreview resume={resume} fontSize={10} />
+          </div>
+          <div className="border border-[var(--border)] bg-[var(--surface)] p-4">
+            <DiagnosisPanel resume={resume} />
+          </div>
         </aside>
       </div>
     </div>
